@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GK Quiz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Georgia, serif; background: #f4f1eb; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .container { background: #fff; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 2.5rem; max-width: 640px; width: 100%; }
+    h1 { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 0.25rem; }
+    .subtitle { font-size: 13px; color: #888; margin-bottom: 1.5rem; }
+    .progress-bg { height: 5px; background: #eee; border-radius: 3px; margin-bottom: 1.5rem; }
+    .progress-fill { height: 5px; background: #1D9E75; border-radius: 3px; transition: width 0.4s ease; }
+    .q-counter { font-size: 12px; color: #999; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .q-text { font-size: 19px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.5rem; line-height: 1.5; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+    .opt-btn { background: #fafafa; border: 1.5px solid #e5e5e5; border-radius: 10px; padding: 13px 15px; font-size: 14px; color: #333; cursor: pointer; text-align: left; transition: background 0.15s, border-color 0.15s; line-height: 1.4; font-family: inherit; }
+    .opt-btn:hover:not(:disabled) { background: #f0f0f0; border-color: #ccc; }
+    .opt-btn.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; font-weight: 600; }
+    .opt-btn.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+    .opt-btn:disabled { cursor: default; }
+    .nav-row { display: flex; justify-content: space-between; align-items: center; }
+    .feedback { font-size: 13px; color: #999; min-height: 20px; }
+    .feedback.right { color: #0F6E56; font-weight: 600; }
+    .feedback.wrong { color: #993C1D; font-weight: 600; }
+    .next-btn { background: #1a1a1a; color: #fff; border: none; border-radius: 8px; padding: 10px 22px; font-size: 14px; cursor: pointer; font-family: inherit; display: none; transition: background 0.15s; }
+    .next-btn:hover { background: #333; }
+    .score-card { text-align: center; padding: 2rem 1rem; }
+    .score-big { font-size: 64px; font-weight: 700; color: #1a1a1a; }
+    .score-label { font-size: 15px; color: #888; margin-bottom: 1rem; }
+    .score-msg { font-size: 17px; color: #444; margin-bottom: 2rem; }
+    .score-bar { display: flex; gap: 6px; justify-content: center; margin-bottom: 2rem; }
+    .dot { width: 28px; height: 8px; border-radius: 4px; background: #eee; }
+    .dot.filled { background: #1D9E75; }
+    .dot.missed { background: #E24B4A; }
+    .restart-btn { background: #1a1a1a; color: #fff; border: none; border-radius: 8px; padding: 12px 32px; font-size: 14px; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+    .restart-btn:hover { background: #333; }
+    @media (max-width: 480px) { .options { grid-template-columns: 1fr; } .container { padding: 1.5rem; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>General Knowledge Quiz</h1>
+  <p class="subtitle">10 questions · Instant feedback</p>
+
+  <!-- Quiz Section -->
+  <div id="quiz">
+    <div class="progress-bg"><div class="progress-fill" id="prog" style="width:10%"></div></div>
+    <div class="q-counter" id="qcount">Question 1 of 10</div>
+    <div class="q-text" id="qtext"></div>
+    <div class="options" id="opts"></div>
+    <div class="nav-row">
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextbtn">Next →</button>
+    </div>
+  </div>
+
+  <!-- Score Section -->
+  <div class="score-card" id="scorecard" style="display:none">
+    <div class="score-big" id="scorebig"></div>
+    <div class="score-label">out of 10</div>
+    <div class="score-bar" id="scorebar"></div>
+    <div class="score-msg" id="scoremsg"></div>
+    <button class="restart-btn" onclick="restart()">Try Again</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    { q: "Which planet is known as the Red Planet?", opts: ["Venus","Mars","Jupiter","Saturn"], ans: 1 },
+    { q: "Who wrote the play 'Romeo and Juliet'?", opts: ["Charles Dickens","Leo Tolstoy","William Shakespeare","Mark Twain"], ans: 2 },
+    { q: "What is the chemical symbol for gold?", opts: ["Go","Gd","Ag","Au"], ans: 3 },
+    { q: "How many bones are in the adult human body?", opts: ["196","206","216","226"], ans: 1 },
+    { q: "Which country is home to the Great Wall?", opts: ["Japan","India","China","Mongolia"], ans: 2 },
+    { q: "What is the largest ocean on Earth?", opts: ["Atlantic","Indian","Arctic","Pacific"], ans: 3 },
+    { q: "In which year did World War II end?", opts: ["1943","1944","1945","1946"], ans: 2 },
+    { q: "Who painted the Mona Lisa?", opts: ["Michelangelo","Leonardo da Vinci","Raphael","Caravaggio"], ans: 1 },
+    { q: "What is the capital city of Australia?", opts: ["Sydney","Melbourne","Brisbane","Canberra"], ans: 3 },
+    { q: "Which gas do plants absorb during photosynthesis?", opts: ["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"], ans: 2 }
+  ];
+
+  let cur = 0, score = 0, answered = false, results = [];
+
+  function load() {
+    answered = false;
+    const d = questions[cur];
+    document.getElementById('qcount').textContent = `Question ${cur + 1} of ${questions.length}`;
+    document.getElementById('prog').style.width = ((cur + 1) / questions.length * 100) + '%';
+    document.getElementById('qtext').textContent = d.q;
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('nextbtn').style.display = 'none';
+    const c = document.getElementById('opts');
+    c.innerHTML = '';
+    d.opts.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'opt-btn';
+      b.textContent = o;
+      b.onclick = () => pick(i);
+      c.appendChild(b);
+    });
+  }
+
+  function pick(i) {
+    if (answered) return;
+    answered = true;
+    const d = questions[cur];
+    const btns = document.querySelectorAll('.opt-btn');
+    btns.forEach(b => b.disabled = true);
+    const fb = document.getElementById('feedback');
+    if (i === d.ans) {
+      btns[i].classList.add('correct');
+      fb.textContent = '✓ Correct!';
+      fb.className = 'feedback right';
+      score++;
+      results.push(true);
+    } else {
+      btns[i].classList.add('wrong');
+      btns[d.ans].classList.add('correct');
+      fb.textContent = '✗ Wrong — correct answer highlighted.';
+      fb.className = 'feedback wrong';
+      results.push(false);
+    }
+    if (cur < questions.length - 1) {
+      document.getElementById('nextbtn').style.display = 'block';
+    } else {
+      setTimeout(showScore, 900);
+    }
+  }
+
+  function showScore() {
+    document.getElementById('quiz').style.display = 'none';
+    const sc = document.getElementById('scorecard');
+    sc.style.display = 'block';
+    document.getElementById('scorebig').textContent = score;
+    const msgs = [
+      "Keep studying — you'll get there!",
+      "A fair start — keep practising!",
+      "Not bad at all!",
+      "Good effort, well done!",
+      "Excellent work!",
+      "Perfect score — outstanding!"
+    ];
+    const idx = score <= 2 ? 0 : score <= 4 ? 1 : score <= 6 ? 2 : score <= 7 ? 3 : score <= 9 ? 4 : 5;
+    document.getElementById('scoremsg').textContent = msgs[idx];
+    const bar = document.getElementById('scorebar');
+    bar.innerHTML = '';
+    results.forEach(r => {
+      const dot = document.createElement('div');
+      dot.className = 'dot ' + (r ? 'filled' : 'missed');
+      bar.appendChild(dot);
+    });
+  }
+
+  function restart() {
+    cur = 0; score = 0; results = [];
+    document.getElementById('quiz').style.display = 'block';
+    document.getElementById('scorecard').style.display = 'none';
+    load();
+  }
+
+  document.getElementById('nextbtn').onclick = () => { cur++; load(); };
+  load();
+</script>
+
+</body>
+</html>
